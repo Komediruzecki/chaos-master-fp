@@ -146,5 +146,20 @@ export default defineConfig(({ mode }) => ({
     // Native builds ship inside the IPA/APK, where maps only add download
     // size (they are most of dist-native's bytes). The web keeps them.
     sourcemap: mode !== 'native',
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        // The headless render surface driven by the server-side Chrome
+        // renderer (workers/render-worker/tools). The native shell has no
+        // use for it.
+        ...(mode === 'native'
+          ? {}
+          : {
+              headless: fileURLToPath(
+                new URL('headless.html', import.meta.url),
+              ),
+            }),
+      },
+    },
   },
 }))
