@@ -99,6 +99,10 @@ export const [animationExportRunning, setAnimationExportRunning] =
 export const [exportAccumulationFraction, setExportAccumulationFraction] =
   createSignal<number | undefined>(undefined)
 
+export const [animationExportBackend, setAnimationExportBackend] = createSignal<
+  'local' | 'server-gpu' | 'server-cpu'
+>('local')
+
 export const [animationExportCancel, setAnimationExportCancel] = createSignal<
   (() => void) | undefined
 >(undefined)
