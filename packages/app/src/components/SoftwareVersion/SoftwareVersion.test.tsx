@@ -1,3 +1,4 @@
+// Version menu disclosure, navigation links and host visibility behavior.
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { askBeforeLeaving } from '@/routing/pageLinks'
@@ -34,6 +35,11 @@ describe('SoftwareVersion component', () => {
     const labLink = screen.getByRole('menuitem', { name: 'Open Benchmark Lab' })
     expect(labLink).toBeTruthy()
     expect(labLink.getAttribute('href')).toBe('/benchmarks')
+
+    const vrLink = screen.getByRole('menuitem', {
+      name: 'Open the VR explorer',
+    })
+    expect(vrLink.getAttribute('href')).toBe('/explore-vr')
 
     const arcadeLink = screen.getByRole('menuitem', {
       name: 'Open Lumen Arcade',

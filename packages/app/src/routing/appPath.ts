@@ -8,6 +8,8 @@ export const BENCHMARKS_PATH = '/benchmarks'
 
 export const EXPLORER_PATH = '/explore'
 
+export const EXPLORE_VR_PATH = '/explore-vr'
+
 /**
  * The Flame Clash preview: reachable by its URL only, with no link from the
  * editor while the clash is being built.
@@ -22,6 +24,7 @@ export const PAGE_ROUTES: readonly string[] = [
   BENCHMARKS_PATH,
   EXPLORER_PATH,
   CLASH_PATH,
+  EXPLORE_VR_PATH,
 ]
 
 /**
@@ -50,4 +53,8 @@ export function isExplorerPath(pathname: string): boolean {
 
 export function isClashPath(pathname: string): boolean {
   return pageRouteOf(pathname) === CLASH_PATH
+}
+
+export function isExploreVRPath(pathname: string): boolean {
+  return pageRouteOf(pathname) === EXPLORE_VR_PATH
 }
