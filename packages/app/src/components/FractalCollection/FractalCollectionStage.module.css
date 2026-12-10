@@ -11,5 +11,6 @@
   letter-spacing: 0.03em;
   white-space: nowrap;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
 }
