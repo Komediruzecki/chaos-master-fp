@@ -266,7 +266,7 @@ actions, and the desktop version pill — and shall mount no TouchSurface
 component except the `AdvancedToolsDrawer`, which is always mounted but renders
 nothing while closed.
 
-_(`MainWorkspace.tsx:3796` (`isPhone`), `:4038` (`isPhone`), `:4338` (`showArena`); `SoftwareVersion.tsx:219` (`hideTrigger`)
+_(`MainWorkspace.tsx:3796` (`isPhone`), `:4038` (`isPhone`), `:4338` (`showArena`); `SoftwareVersion.tsx:234` (`hideTrigger`)
 renders only the desktop trigger, and `MainWorkspace.tsx:4458` (`hideVersionTrigger`) hides it
 under `isTouchLayout()`; `AdvancedToolsDrawer.tsx:128` (`open`)
 wraps the whole panel in `<Show when={props.open}>`.)_
