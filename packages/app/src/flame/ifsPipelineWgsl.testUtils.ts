@@ -74,23 +74,28 @@ export function buildIfsPipeline(shape: IfsShaderShape) {
   // The pipelines take a TgpuRoot and typed buffers; the mock stands in for
   // the few members they call.
   const anyRoot = root as unknown as Parameters<typeof createIFSPipeline>[0]
-  const anyBuffer = buffer as unknown as Parameters<typeof createIFSPipeline>[3]
-  const positions = buffer as unknown as Parameters<typeof createIFSPipeline>[4]
-  const colors = buffer as unknown as Parameters<typeof createIFSPipeline>[5]
+  const anyBuffer = buffer as unknown as Parameters<typeof createIFSPipeline>[4]
+  const positions = buffer as unknown as Parameters<typeof createIFSPipeline>[5]
+  const colors = buffer as unknown as Parameters<typeof createIFSPipeline>[6]
   const accumulation = buffer as unknown as Parameters<
     typeof createIFSPipeline
-  >[8]
+  >[9]
+  // The pipelines defer buffer teardown until the queue drains.
+  const device = {
+    queue: { onSubmittedWorkDone: () => Promise.resolve() },
+  } as unknown as Parameters<typeof createIFSPipeline>[1]
   const camera = { bindGroup: {} } as unknown as Parameters<
     typeof createIFSPipeline
-  >[1]
+  >[2]
   const camera3D = { bindGroup: {} } as unknown as Parameters<
     typeof createIFSPipeline3D
-  >[1]
+  >[2]
   let update: (flame: FlameDescriptor) => void = () => {}
   createRoot((dispose) => {
     if (shape.dims === 3) {
       update = createIFSPipeline3D(
         anyRoot,
+        device,
         camera3D,
         20,
         anyBuffer,
@@ -107,6 +112,7 @@ export function buildIfsPipeline(shape: IfsShaderShape) {
     } else {
       update = createIFSPipeline(
         anyRoot,
+        device,
         camera,
         20,
         anyBuffer,

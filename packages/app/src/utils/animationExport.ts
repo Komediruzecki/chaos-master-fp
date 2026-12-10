@@ -1,6 +1,7 @@
 import { untrack } from 'solid-js'
+import { pollUntilComplete, submitRender } from '@/db/services/render-service'
 import { DEBUG_MODE } from '@/defaults'
-import { accumulatedPointCount, animationExportProgress, animationExportRunning, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
+import { accumulatedPointCount, animationExportBackend, animationExportProgress, animationExportRunning, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportBackend, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
 import { DEFAULT_SHUTTER_ANGLE, subFrameLimit, subFrameOffsets, } from '@/utils/motionBlur'
 import { applyAudioMappingsToFlame, createAudioAnalyzer } from './audioAnalysis'
 import { createAudioVideoEncoder } from './audioExport'
@@ -32,6 +33,7 @@ export type AnimationExportConfig = {
   embedMetadata: boolean
   /** Recording association captured when the export was initiated. */
   session: RecordedSession | undefined
+  backend?: 'local' | 'server-gpu' | 'server-cpu'
   /** When set, produce an MP4 with a synced AAC audio track (WebCodecs AudioEncoder). */
   audioBuffer?: AudioBuffer
   /** Audio-reactive mappings applied per frame (requires audioBuffer). */
@@ -54,10 +56,75 @@ export type AnimationExportConfig = {
  */
 export function holdPlayheadOnExportFrame(timeline: TimelineState): void {
   const progress = animationExportProgress()
-  if (!animationExportRunning() || !progress || timeline.isPlaying()) return
+  // A server render poses each frame itself and never draws it on the canvas.
+  if (
+    !animationExportRunning() ||
+    !progress ||
+    animationExportBackend() !== 'local' ||
+    timeline.isPlaying()
+  ) {
+    return
+  }
   const at = untrack(() => timeline.currentFrame())
   if (Math.floor(at) !== progress.currentTimelineFrame) {
     timeline.setCurrentFrame(progress.currentTimelineFrame)
+  }
+}
+
+/** Waits until the canvas backing-store size stops changing (the resize is
+ *  reactive and may be debounced) so export dimensions read a settled size. */
+async function waitForStableCanvasSize(
+  canvas: HTMLCanvasElement,
+  timeoutMs = 2000,
+) {
+  const startMs = Date.now()
+  let lastWidth = -1
+  let lastHeight = -1
+  while (Date.now() - startMs < timeoutMs) {
+    await new Promise<void>((resolve) =>
+      setTimeout(() => {
+        resolve()
+      }, 60),
+    )
+    if (canvas.width === lastWidth && canvas.height === lastHeight) return
+    lastWidth = canvas.width
+    lastHeight = canvas.height
+  }
+}
+
+/**
+ * Starts an animation export once the canvas has settled at the export size,
+ * and marks it running before that wait: the server progress modal opens as
+ * soon as the export is asked for and closes when it sees no export running.
+ * createAnimationExport asserts the same signals again and clears them when
+ * it ends. A cancel during the wait resolves to an empty Blob, which callers
+ * already read as cancelled. A throw from `start`, or a rejection, puts every
+ * signal back to idle and rejects.
+ */
+export async function runAnimationExport(
+  backend: AnimationExportConfig['backend'],
+  canvas: HTMLCanvasElement,
+  start: () => { promise: Promise<Blob> },
+): Promise<Blob> {
+  let cancelled = false
+  const idle = () => {
+    setAnimationExportRunning(false)
+    setAnimationExportBackend('local')
+    setAnimationExportCancel(undefined)
+  }
+  setAnimationExportRunning(true)
+  setAnimationExportBackend(backend ?? 'local')
+  setAnimationExportCancel(() => () => {
+    cancelled = true
+    idle()
+  })
+  await waitForStableCanvasSize(canvas)
+  if (cancelled) return new Blob()
+  try {
+    return await start().promise
+  } catch (err: unknown) {
+    idle()
+    throw err
   }
 }
 
@@ -122,6 +189,8 @@ export function createAnimationExport(
     zoom,
   )
 
+  const abortController = new AbortController()
+
   const promise = (async () => {
     const encoder = config.audioBuffer
       ? await createAudioVideoEncoder(
@@ -143,7 +212,7 @@ export function createAnimationExport(
 
     if (DEBUG_MODE) {
       console.info(
-        `[AnimationExport ${logTime()}] start: ${totalRenders} frames @ ${config.fps}fps, quality ${config.quality}, ${resizeWidth}x${resizeHeight}, codec ${encoder.codec}${encoder.usedFallback ? ' (fallback)' : ''}${config.audioBuffer ? ', +audio' : ''}`,
+        `[AnimationExport ${logTime()}] start: ${totalRenders} frames @ ${config.fps}fps, quality ${config.quality}, ${resizeWidth}x${resizeHeight}, codec ${encoder.codec}${encoder.usedFallback ? ' (fallback)' : ''}${config.audioBuffer ? ', +audio' : ''}, backend ${config.backend ?? 'local'}`,
       )
     }
 
@@ -181,7 +250,7 @@ export function createAnimationExport(
       }
 
       function processNextFrame() {
-        if (cancelled) {
+        if (cancelled || abortController.signal.aborted) {
           cleanup()
           resolve(new Blob())
           return
@@ -206,6 +275,79 @@ export function createAnimationExport(
         }
 
         const frame = config.frameStart + (frameIndex % totalFrames)
+        if (
+          config.backend === 'server-gpu' ||
+          config.backend === 'server-cpu'
+        ) {
+          // One job per frame: no sub-frames, so motion blur does not apply
+          // (the export dialog disables it for server backends).
+          timeline.setCurrentFrame(frame)
+          const flameClone = deepClone(baseFlame)
+          applyTimelineToFlameAtFrame(timeline, flameClone, frame)
+
+          const flameJson = JSON.stringify(flameClone)
+          const targetBackend = config.backend === 'server-gpu' ? 'gpu' : 'cpu'
+
+          updateProgress(0, targetPointsPerFrame)
+
+          submitRender(flameJson, {
+            width: resizeWidth,
+            height: resizeHeight,
+            quality: config.quality,
+            backend: targetBackend,
+          })
+            .then(({ jobId }) => {
+              if (cancelled || abortController.signal.aborted) return
+
+              return pollUntilComplete(
+                jobId,
+                (job) => {
+                  if (cancelled || abortController.signal.aborted) return
+                  updateProgress(
+                    job.progress * targetPointsPerFrame,
+                    targetPointsPerFrame,
+                  )
+                },
+                { signal: abortController.signal, timeoutMs: 120_000 },
+              ).then((pngBytes) => {
+                if (cancelled || abortController.signal.aborted) return
+
+                const resultBlob = new Blob([pngBytes as BlobPart], {
+                  type: 'image/png',
+                })
+                // eslint-disable-next-line no-restricted-globals
+                return createImageBitmap(resultBlob).then(async (bitmap) => {
+                  if (cancelled || abortController.signal.aborted) {
+                    bitmap.close()
+                    return
+                  }
+
+                  const encodeStartTime = performance.now()
+                  await encoder.encodeFrame(bitmap, frameIndex)
+                  const encodeTime = performance.now() - encodeStartTime
+
+                  if (DEBUG_MODE) {
+                    console.info(
+                      `[AnimationExport ${logTime()}] Server Frame ${frameIndex + 1}/${totalRenders} (${targetBackend}): encoded in ${encodeTime.toFixed(1)}ms`,
+                    )
+                  }
+
+                  frameIndex++
+                  processNextFrame()
+                })
+              })
+            })
+            .catch((err: unknown) => {
+              if (cancelled || abortController.signal.aborted) {
+                // Ignore AbortError / cancelled rejections
+                return
+              }
+              reject(err instanceof Error ? err : new Error(String(err)))
+            })
+
+          return
+        }
+
         const subOffsets = subFrameOffsets(
           config.motionBlurSamples ?? 1,
           config.shutterAngle ?? DEFAULT_SHUTTER_ANGLE,
@@ -270,7 +412,7 @@ export function createAnimationExport(
           () => (exportCanvas: HTMLCanvasElement, info?: ExportInfo) => {
             if (capturing) return
 
-            if (cancelled) {
+            if (cancelled || abortController.signal.aborted) {
               cleanup()
               resolve(new Blob())
               return
@@ -329,7 +471,7 @@ export function createAnimationExport(
                 setExportQuality(undefined)
                 setExportAccumulationFraction(undefined)
 
-                if (cancelled) {
+                if (cancelled || abortController.signal.aborted) {
                   bitmap.close()
                   cleanup()
                   resolve(new Blob())
@@ -416,6 +558,7 @@ export function createAnimationExport(
         } finally {
           setAnimationExportCancel(undefined)
           setAnimationExportRunning(false)
+          setAnimationExportBackend('local')
           setAnimationExportProgress(undefined)
           setForceAnimationExportNow(false)
           setOnExportImage(undefined)
@@ -428,6 +571,7 @@ export function createAnimationExport(
       function cleanup() {
         setAnimationExportCancel(undefined)
         setAnimationExportRunning(false)
+        setAnimationExportBackend('local')
         setAnimationExportProgress(undefined)
         setForceAnimationExportNow(false)
         setOnExportImage(undefined)
@@ -435,9 +579,11 @@ export function createAnimationExport(
         setExportAccumulationFraction(undefined)
         restoreFlameState()
         encoder.cancel()
+        abortController.abort()
       }
 
       setAnimationExportRunning(true)
+      setAnimationExportBackend(config.backend ?? 'local')
       updateProgress(0, targetPointsPerFrame)
       processNextFrame()
     })
@@ -451,7 +597,9 @@ export function createAnimationExport(
     // Likewise the playhead: the progress that would have pinned it back to a
     // whole frame is cleared here, and cleanup() may never run.
     restorePlayhead()
+    abortController.abort()
     setAnimationExportRunning(false)
+    setAnimationExportBackend('local')
     setAnimationExportCancel(undefined)
     setAnimationExportProgress(undefined)
     setForceAnimationExportNow(false)

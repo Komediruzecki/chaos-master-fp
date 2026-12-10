@@ -16,6 +16,10 @@ dist-native
 test-results
 playwright-report
 .wrangler
+scratch/
+workers/render-worker/flame-job.json
+workers/render-worker/test-out.png
+**/test-out.png
 **/.claude/settings.local.json
 # Local-only Claude skills (e.g. the fork-specific sync-fork workflow)
 **/.claude/skills/
@@ -39,3 +43,4 @@ eslint-report.json
 .stryker-tmp/
 **/reports/mutation/
 webgpu-verify-out/
+__pycache__/

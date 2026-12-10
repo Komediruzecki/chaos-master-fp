@@ -566,9 +566,9 @@ and finalizers, so a recording started while the job renders can never leak into
 file it did not produce.
 
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
-`components/ExportPngDialog/ExportPngDialog.tsx:1029` (`sessionSnapshot`), `:1308` (`session`), `:1324` (`sessionSnapshot`),
+`components/ExportPngDialog/ExportPngDialog.tsx:1071` (`sessionSnapshot`), `:1353` (`session`), `:1369` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:139-144` (`encodedSteps`),
-`utils/animationExport.ts:401-409` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
+`utils/animationExport.ts:543-551` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
 `flameInPng.test.ts:134` "carries the flame and the session in separate chunks" / `flameInMp4.test.ts:94` "round-trips the flame and the session together" for the round-trip.)_
 
@@ -581,7 +581,7 @@ gesture is one recorder action and one history entry, and an untouched field is
 never rewritten.
 
 _(`components/ExportPngDialog/metadataCommit.ts:11-28` (`commitChangedExportMetadata`),
-`ExportPngDialog.tsx:1280-1284` (`commitChangedExportMetadata`), `:1314-1318` (`commitChangedExportMetadata`); guarded by
+`ExportPngDialog.tsx:1325-1329` (`commitChangedExportMetadata`), `:1359-1363` (`commitChangedExportMetadata`); guarded by
 `metadataCommit.test.ts`.)_
 
 ### REQ-RR-036 — Motion blur accumulates sub-frames inside one output frame
@@ -594,7 +594,7 @@ gating each sub-frame on a cumulative point budget of
 `round(((index + 1) / samples) × limit)` — capturing only once the final
 sub-frame's full budget is reached.
 
-_(`utils/animationExport.ts:179-271` (`motionBlurSamples`).)_
+_(`utils/animationExport.ts:248-413` (`motionBlurSamples`).)_
 
 ### REQ-RR-037 — Motion blur applies to the offscreen animation export too
 
@@ -624,7 +624,7 @@ restore the render settings, transforms and metadata it snapshotted before the
 first frame, and shall clear the export-running, progress, cancel, force-export,
 export-image and export-quality signals — on every one of those exit paths.
 
-_(`utils/animationExport.ts:378-386` (`restoreFlameState`), `:416-430` (`setAnimationExportCancel`), `:428-444` (`cleanup`).)_
+_(`utils/animationExport.ts:520-528` (`restoreFlameState`), `:558-573` (`setAnimationExportCancel`), `:571-590` (`cleanup`).)_
 
 ### REQ-RR-039 — Capture waits for the final image, and Stop & Save keeps what rendered
 
@@ -638,7 +638,7 @@ report their count — or, **if** no frame has been encoded yet, be treated as a
 cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
-_(`utils/animationExport.ts:190-203` (`forceAnimationExportNow`), `:237-289` (`ExportInfo`),
+_(`utils/animationExport.ts:259-272` (`forceAnimationExportNow`), `:379-431` (`ExportInfo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:346-373` (`actionIndex`), `:388-396` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:180-205` (`handleExport`), `utils/exportJobs.ts:263-265` (`requestJobForceExport`),
 `:295-302` (`dismissJob`).)_
@@ -1002,7 +1002,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2660-2661` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2637-2638` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_

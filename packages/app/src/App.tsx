@@ -10,6 +10,7 @@ import { openSettings } from './components/SoftwareVersion/settingsOpener'
 import { ToastHost } from './components/Toast/Toast'
 import { WelcomeScreen } from './components/WelcomeScreen/WelcomeScreen'
 import { WorkspaceSkeleton } from './components/WorkspaceSkeleton'
+import { AuthContextProvider } from './contexts/AuthContext'
 import { CompactModeProvider } from './contexts/CompactModeContext'
 import { KeyframeTargetProvider } from './contexts/KeyframeTargetContext'
 import { createSpotlightTourState, SpotlightTourContext, } from './contexts/SpotlightTourContext'
@@ -363,134 +364,141 @@ export function Wrappers() {
 
   return (
     <CompactModeProvider>
-      <SpotlightTourContext.Provider value={spotlightState}>
-        <ThemeContextProvider>
-          <KeyframeTargetProvider>
-            <ToastProvider>
-              <NativeSaveToasts />
-              {/* Outside the Suspense below on purpose: an effect inside a
-                  suspended boundary does not run until the boundary resolves,
-                  so this notice waited on the workspace chunk and on the
-                  share-link resource - while the one moment it is needed is
-                  the moment the launch restores something, with the welcome
-                  grid still up and a starter flame one tap away. The toast
-                  column sits above the welcome screen's own layer. */}
-              <MessageToast message={launchNotice()} />
-              {/* A reload that ended an agent's Arcade session, said once. Its
-                  own toast: it is known only after a check that tells a
-                  reload from a duplicated tab (arcade/interruptedSession.ts). */}
-              <MessageToast message={interruptionAnnouncement() ?? null} />
-              <Root
-                adapterOptions={{
-                  powerPreference: 'high-performance',
-                }}
-              >
-                <Modal>
-                  <ErrorBoundary fallback={errorHandler}>
-                    <Suspense fallback={<WorkspaceSkeleton />}>
-                      <MessageToast message={queryError()} />
-                      <MainWorkspace
-                        flameFromQuery={flameFromQuery()}
-                        sharedVariationFromQuery={sharedVariationFromQuery()}
-                        flameFromWelcome={handoff.flame}
-                        welcomeTracks={handoff.tracks}
-                        welcomeConfig={handoff.config}
-                        capabilityFromHome={handoff.capability}
-                        autoOpenBenchmark={benchmarkRequested}
-                        autoStartBenchmark={benchmarkAuto}
-                        hardwareTier={
-                          // When the welcome screen is skipped, detection never
-                          // runs — fall back to a sane tier so quality is set.
-                          hardwareTier() ?? (skipWelcome ? 'high' : null)
-                        }
-                        onHardwareTierChange={setHardwareTier}
-                        resetFlameFromWelcome={() => {
-                          seedWorkspace()
-                        }}
-                      />
-                      {/* Home overlays the workspace, which stays mounted so
-                          the editor keeps its state and its canvas size. It is
-                          suppressed while the welcome screen is up so first-run
-                          still has a single entry point. */}
-                      <Show when={activeTab() === 'home' && !showWelcome()}>
-                        <HomeTab
-                          onOpenFlame={(flame, tracks, config, capability) => {
+      <AuthContextProvider>
+        <SpotlightTourContext.Provider value={spotlightState}>
+          <ThemeContextProvider>
+            <KeyframeTargetProvider>
+              <ToastProvider>
+                <NativeSaveToasts />
+                {/* Outside the Suspense below on purpose: an effect inside a
+                    suspended boundary does not run until the boundary resolves,
+                    so this notice waited on the workspace chunk and on the
+                    share-link resource - while the one moment it is needed is
+                    the moment the launch restores something, with the welcome
+                    grid still up and a starter flame one tap away. The toast
+                    column sits above the welcome screen's own layer. */}
+                <MessageToast message={launchNotice()} />
+                {/* A reload that ended an agent's Arcade session, said once. Its
+                    own toast: it is known only after a check that tells a
+                    reload from a duplicated tab (arcade/interruptedSession.ts). */}
+                <MessageToast message={interruptionAnnouncement() ?? null} />
+                <Root
+                  adapterOptions={{
+                    powerPreference: 'high-performance',
+                  }}
+                >
+                  <Modal>
+                    <ErrorBoundary fallback={errorHandler}>
+                      <Suspense fallback={<WorkspaceSkeleton />}>
+                        <MessageToast message={queryError()} />
+                        <MainWorkspace
+                          flameFromQuery={flameFromQuery()}
+                          sharedVariationFromQuery={sharedVariationFromQuery()}
+                          flameFromWelcome={handoff.flame}
+                          welcomeTracks={handoff.tracks}
+                          welcomeConfig={handoff.config}
+                          capabilityFromHome={handoff.capability}
+                          autoOpenBenchmark={benchmarkRequested}
+                          autoStartBenchmark={benchmarkAuto}
+                          hardwareTier={
+                            // When the welcome screen is skipped, detection never
+                            // runs — fall back to a sane tier so quality is set.
+                            hardwareTier() ?? (skipWelcome ? 'high' : null)
+                          }
+                          onHardwareTierChange={setHardwareTier}
+                          resetFlameFromWelcome={() => {
+                            seedWorkspace()
+                          }}
+                        />
+                        {/* Home overlays the workspace, which stays mounted so
+                            the editor keeps its state and its canvas size. It is
+                            suppressed while the welcome screen is up so first-run
+                            still has a single entry point. */}
+                        <Show when={activeTab() === 'home' && !showWelcome()}>
+                          <HomeTab
+                            onOpenFlame={(
+                              flame,
+                              tracks,
+                              config,
+                              capability,
+                            ) => {
+                              seedWorkspace({
+                                flame,
+                                ...(tracks ? { tracks } : {}),
+                                // The timeline the row was authored at. Without
+                                // it an animated gallery flame opened at the
+                                // workspace defaults, 30fps over 90 frames.
+                                ...(config ? { config } : {}),
+                                ...(capability !== undefined
+                                  ? { capability }
+                                  : {}),
+                                enterWorkspace: true,
+                              })
+                            }}
+                          />
+                          {/* Touch has no FloatingActions, so this is the way
+                              back to the editor besides back and Escape. */}
+                          <HomeShellBar />
+                        </Show>
+                        {/* The Arcade overlays the workspace the same way Home
+                            does: the editor stays mounted underneath so a lesson
+                            starts on the flame you were already looking at. */}
+                        <Show when={activeTab() === 'arcade' && !showWelcome()}>
+                          <ArcadeHub
+                            initialMode={arcadeMode()}
+                            onBackToEditor={() => {
+                              setActiveTab('workspace')
+                            }}
+                          />
+                        </Show>
+                      </Suspense>
+                      <Show when={showWelcome()}>
+                        <WelcomeScreen
+                          showDontShowAgain={dontShowAgain()}
+                          onDontShowAgainChange={(checked) => {
+                            setDontShowAgain(checked)
+                            if (checked) {
+                              dismissWelcome()
+                            }
+                          }}
+                          onEnter={() => setShowWelcome(false)}
+                          onBrowseGallery={() => {
+                            // Both flips are required: Home is suppressed while
+                            // the welcome screen is showing (see the Show above),
+                            // so dismissing without switching lands in the editor
+                            // and switching without dismissing shows nothing.
+                            batch(() => {
+                              setActiveTab('home')
+                              setShowWelcome(false)
+                            })
+                          }}
+                          onSelectFlame={(flame, tracks) => {
                             seedWorkspace({
                               flame,
                               ...(tracks ? { tracks } : {}),
-                              // The timeline the row was authored at. Without
-                              // it an animated gallery flame opened at the
-                              // workspace defaults, 30fps over 90 frames.
-                              ...(config ? { config } : {}),
-                              ...(capability !== undefined
-                                ? { capability }
-                                : {}),
                               enterWorkspace: true,
                             })
                           }}
-                        />
-                        {/* Touch has no FloatingActions, so this is the way
-                            back to the editor besides back and Escape. */}
-                        <HomeShellBar />
-                      </Show>
-                      {/* The Arcade overlays the workspace the same way Home
-                          does: the editor stays mounted underneath so a lesson
-                          starts on the flame you were already looking at. */}
-                      <Show when={activeTab() === 'arcade' && !showWelcome()}>
-                        <ArcadeHub
-                          initialMode={arcadeMode()}
-                          onBackToEditor={() => {
-                            setActiveTab('workspace')
-                          }}
-                        />
-                      </Show>
-                    </Suspense>
-                    <Show when={showWelcome()}>
-                      <WelcomeScreen
-                        showDontShowAgain={dontShowAgain()}
-                        onDontShowAgainChange={(checked) => {
-                          setDontShowAgain(checked)
-                          if (checked) {
-                            dismissWelcome()
+                          onStartTour={
+                            toursOffered() ? handleStartTour : undefined
                           }
-                        }}
-                        onEnter={() => setShowWelcome(false)}
-                        onBrowseGallery={() => {
-                          // Both flips are required: Home is suppressed while
-                          // the welcome screen is showing (see the Show above),
-                          // so dismissing without switching lands in the editor
-                          // and switching without dismissing shows nothing.
-                          batch(() => {
-                            setActiveTab('home')
+                          onShowAbout={() => {
                             setShowWelcome(false)
-                          })
-                        }}
-                        onSelectFlame={(flame, tracks) => {
-                          seedWorkspace({
-                            flame,
-                            ...(tracks ? { tracks } : {}),
-                            enterWorkspace: true,
-                          })
-                        }}
-                        onStartTour={
-                          toursOffered() ? handleStartTour : undefined
-                        }
-                        onShowAbout={() => {
-                          setShowWelcome(false)
-                          openSettings()
-                        }}
-                        hardwareTier={hardwareTier()}
-                        onHardwareTierChange={setHardwareTier}
-                      />
-                    </Show>
-                  </ErrorBoundary>
-                </Modal>
-              </Root>
-              <ToastHost />
-            </ToastProvider>
-          </KeyframeTargetProvider>
-        </ThemeContextProvider>
-      </SpotlightTourContext.Provider>
+                            openSettings()
+                          }}
+                          hardwareTier={hardwareTier()}
+                          onHardwareTierChange={setHardwareTier}
+                        />
+                      </Show>
+                    </ErrorBoundary>
+                  </Modal>
+                </Root>
+                <ToastHost />
+              </ToastProvider>
+            </KeyframeTargetProvider>
+          </ThemeContextProvider>
+        </SpotlightTourContext.Provider>
+      </AuthContextProvider>
     </CompactModeProvider>
   )
 }

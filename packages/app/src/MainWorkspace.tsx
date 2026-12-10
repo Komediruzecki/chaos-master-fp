@@ -34,7 +34,7 @@ import { AdvancedToolsDrawer, EditorRail, TabletInspectorDeck, TouchHUD, } from 
 import { WorkspaceBottomBar } from './components/WorkspaceBottomBar'
 import { createLazyDiscordShareModal, createLazyImportVariationsModal, createLazyLogoFaviconGenerator, createLazyMigrationModal, createLazyShareLinkModal, createLazyShareVariationLinkModal, createLazyShareVariationLoadModal, createLazyShowBenchmark, createLazyShowCustomVariationEditor, createLazyShowDocumentation, createLazyShowHelp, WorkspaceModalsHost, } from './components/WorkspaceModalsHost'
 import { SIDEBAR_DRAWER_QUERY, WorkspaceSidebar, } from './components/WorkspaceSidebar'
-import { useWorkspaceAnimationGen, useWorkspaceArena, useWorkspaceArtDirector, useWorkspaceAutosave, useWorkspaceBlendPick, useWorkspaceCamera, useWorkspaceCommands, useWorkspaceGlassBusy, useWorkspacePalette, useWorkspaceReplay, useWorkspaceShortcuts, useWorkspaceTimelineBinding, } from './hooks'
+import { useWorkspaceAnimationGen, useWorkspaceArena, useWorkspaceArtDirector, useWorkspaceAutosave, useWorkspaceBlendPick, useWorkspaceCamera, useWorkspaceCommands, useWorkspaceGlassBusy, useWorkspacePalette, useWorkspaceReplay, useWorkspaceServerRender, useWorkspaceShortcuts, useWorkspaceTimelineBinding, } from './hooks'
 import { createWorkspaceExportStore, createWorkspaceLayoutStore, createWorkspaceSelectionStore, isWideLayout, } from './stores'
 import { deckFits, isTouchDevice } from './stores/workspaceLayoutStore'
 import type { MoreMenuHandlers } from './components/Shell/moreMenuItems'
@@ -103,7 +103,7 @@ import { snapshotOrigin, snapshotOriginLabel } from './recorder/snapshotOrigin'
 import { applySonificationSnapshot, closeAuthoredSonificationPanel, shouldStopHiddenSonification, SONIFICATION_SNAPSHOT_VERSION, } from './recorder/sonificationState'
 import { createRecorderAwareTimeline, runTimelineSnapshotMutation, } from './recorder/timelineActions'
 import { openBenchmarkLab, openExplorer } from './routing/pageLinks'
-import { createAnimationExport, holdPlayheadOnExportFrame, } from './utils/animationExport'
+import { createAnimationExport, holdPlayheadOnExportFrame, runAnimationExport, } from './utils/animationExport'
 import { applyAudioTargetValues, createAudioAnalyzer, decodeAudioBytes, } from './utils/audioAnalysis'
 import { downloadBlob } from './utils/blob'
 import { captureFinalFrame } from './utils/captureFinalFrame'
@@ -1804,28 +1804,7 @@ export function MainWorkspace(props: AppProps) {
     setLoadedAnimation({ flame, tracks: [], config: defaultTimelineConfig() })
   })
 
-  /** Waits until the canvas backing-store size stops changing (the resize is
-   *  reactive and may be debounced) so export dimensions read a settled size. */
-  async function waitForStableCanvasSize(
-    canvas: HTMLCanvasElement,
-    timeoutMs = 2000,
-  ) {
-    const startMs = Date.now()
-    let lastWidth = -1
-    let lastHeight = -1
-    while (Date.now() - startMs < timeoutMs) {
-      await new Promise<void>((resolve) =>
-        setTimeout(() => {
-          resolve()
-        }, 60),
-      )
-      if (canvas.width === lastWidth && canvas.height === lastHeight) return
-      lastWidth = canvas.width
-      lastHeight = canvas.height
-    }
-  }
-
-  async function startAnimationExport(
+  function startAnimationExport(
     config: AnimationExportConfig,
     _placeholderCanvas: HTMLCanvasElement,
   ) {
@@ -1840,22 +1819,19 @@ export function MainWorkspace(props: AppProps) {
     // instead of bitmap-upscaling the viewport canvas (which only interpolated
     // pixels and produced soft output).
     setExportDimensions({ width: config.width, height: config.height })
-    await waitForStableCanvasSize(canvas)
-
-    // The canvas already renders at the export dimensions.
-    const { promise } = createAnimationExport(
-      config,
-      canvas,
-      timeline,
-      flameDescriptor,
-      // Silent writer: the export applies animated state once PER FRAME —
-      // recording it buried the user's real edits under hundreds of
-      // per-frame history entries (uncapped stack).
-      history.setSilently,
-      setOnExportImage,
+    runAnimationExport(config.backend, canvas, () =>
+      createAnimationExport(
+        config,
+        canvas,
+        timeline,
+        flameDescriptor,
+        // Silent writer: the export applies animated state once PER FRAME —
+        // recording it buried the user's real edits under hundreds of
+        // per-frame history entries (uncapped stack).
+        history.setSilently,
+        setOnExportImage,
+      ),
     )
-
-    promise
       .then((blob) => {
         if (blob.size === 0) return // cancelled
         downloadBlob(blob, 'animation.mp4')
@@ -1902,6 +1878,7 @@ export function MainWorkspace(props: AppProps) {
       () => resolvedBlendWeight(),
       () => audioBuffer(),
       () => audioMapping().mappings,
+      useWorkspaceServerRender(() => flameDescriptor, timeline),
       blendPick.end,
     )
 

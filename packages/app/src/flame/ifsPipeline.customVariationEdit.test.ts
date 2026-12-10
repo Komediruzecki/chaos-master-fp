@@ -68,6 +68,10 @@ function runPipeline(
   transforms: TransformRecord,
 ): string {
   const gpuRoot = root as never
+  // The pipelines defer buffer teardown until the queue drains.
+  const device = {
+    queue: { onSubmittedWorkDone: () => Promise.resolve() },
+  } as never
   const camera = { bindGroup: {} } as never
   const fake = buffer as never
   createRoot((dispose) => {
@@ -75,6 +79,7 @@ function runPipeline(
       dimensions === 3
         ? createIFSPipeline3D(
             gpuRoot,
+            device,
             camera,
             20,
             fake,
@@ -86,6 +91,7 @@ function runPipeline(
           )
         : createIFSPipeline(
             gpuRoot,
+            device,
             camera,
             20,
             fake,

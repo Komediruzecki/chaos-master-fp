@@ -1,6 +1,7 @@
 /* @refresh reload */
 import './styles/index.css'
 import { render } from 'solid-js/web'
+import { consumeGoogleRedirect } from '@/db/services/auth-service'
 import { installLeaveSitePrompt } from './arcade/leaveSitePrompt'
 import { installLockKeyGate } from './arcade/lockKeyGate'
 import { applyGlassPanels } from './lib/glass'
@@ -72,6 +73,8 @@ if (import.meta.env.DEV && !(root instanceof HTMLElement)) {
 }
 
 import { initTelemetry } from './lib/telemetry'
+
+consumeGoogleRedirect()
 
 initTelemetry()
 
