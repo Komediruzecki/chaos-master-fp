@@ -89,6 +89,7 @@ file instead of rediscovering the architecture every session.
 | Module | Entry point | What it is |
 |---|---|---|
 | `AboutPanel` | [Changelog.tsx](../../packages/app/src/components/AboutPanel/Changelog.tsx) | _(no header comment)_ |
+| `AccountSection` | [AccountSection.tsx](../../packages/app/src/components/AccountSection/AccountSection.tsx) | _(no header comment)_ |
 | `AffineEditor` | [AffineEditor.tsx](../../packages/app/src/components/AffineEditor/AffineEditor.tsx) | _(no header comment)_ |
 | `AncestryTreeModal` | [AncestryTreeModal.tsx](../../packages/app/src/components/AncestryTreeModal/AncestryTreeModal.tsx) | _(no header comment)_ |
 | `Arcade` | [ArcadeModePanel.tsx](../../packages/app/src/components/Arcade/ArcadeModePanel.tsx) | _(no header comment)_ |
@@ -143,6 +144,7 @@ file instead of rediscovering the architecture every session.
 | `QuestionMark` | [QuestionMark.tsx](../../packages/app/src/components/QuestionMark/QuestionMark.tsx) | _(no header comment)_ |
 | `QuickVariationPicker` | [QuickVariationPicker.tsx](../../packages/app/src/components/QuickVariationPicker/QuickVariationPicker.tsx) | _(no header comment)_ |
 | `ResetButton` | [ResetButton.tsx](../../packages/app/src/components/ResetButton/ResetButton.tsx) | _(no header comment)_ |
+| `ServerRenderDialog` | [ServerRenderDialog.tsx](../../packages/app/src/components/ServerRenderDialog/ServerRenderDialog.tsx) | _(no header comment)_ |
 | `SessionRecorder` | [SessionRecorderDock.tsx](../../packages/app/src/components/SessionRecorder/SessionRecorderDock.tsx) | _(no header comment)_ |
 | `ShareLinkModal` | [ShareLinkModal.tsx](../../packages/app/src/components/ShareLinkModal/ShareLinkModal.tsx) | _(no header comment)_ |
 | `ShareVariationModal` | [ShareVariationModal.tsx](../../packages/app/src/components/ShareVariationModal/ShareVariationModal.tsx) | _(no header comment)_ |
@@ -155,6 +157,7 @@ file instead of rediscovering the architecture every session.
 | `Timeline` | [TimelineSettings.tsx](../../packages/app/src/components/Timeline/TimelineSettings.tsx) | _(no header comment)_ |
 | `Toast` | [Toast.tsx](../../packages/app/src/components/Toast/Toast.tsx) | _(no header comment)_ |
 | `TouchSurface` | [index.ts](../../packages/app/src/components/TouchSurface/index.ts) | _(no header comment)_ |
+| `Turnstile` | [TurnstileBox.tsx](../../packages/app/src/components/Turnstile/TurnstileBox.tsx) | _(no header comment)_ |
 | `TutorialModal` | [TutorialModal.tsx](../../packages/app/src/components/TutorialModal/TutorialModal.tsx) | _(no header comment)_ |
 | `VariationMultiSelect` | [VariationMultiSelect.tsx](../../packages/app/src/components/VariationMultiSelect/VariationMultiSelect.tsx) | _(no header comment)_ |
 | `VariationSelector` | [VariationSelector.tsx](../../packages/app/src/components/VariationSelector/VariationSelector.tsx) | _(no header comment)_ |
@@ -396,6 +399,7 @@ instead. `wc -l` gives the current size.
 | [packages/app/src/recorder/recorder.ts](../../packages/app/src/recorder/recorder.ts) |
 | [packages/app/src/recorder/replayVideo.ts](../../packages/app/src/recorder/replayVideo.ts) |
 | [packages/app/src/utils/timeline.ts](../../packages/app/src/utils/timeline.ts) |
+| [packages/app/src/worker/index.ts](../../packages/app/src/worker/index.ts) |
 <!-- prettier-ignore-end -->
 <!-- END:GENERATED heavy-files -->
 
@@ -444,10 +448,12 @@ instead. `wc -l` gives the current size.
 | `pnpm ci` | `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e:ci` |
 | `pnpm lines` | `cloc packages --exclude-dir=node_modules,dist --by-file-by-lang --not-match-f='(.*[.]d[.]ts\|.*[.]stories[.].*\|.*[.]test[.].*\|.*[.]json)'` |
 | `pnpm deploy:dev` | `pnpm --filter chaos-master deploy:dev` |
+| `pnpm deploy:staging` | `pnpm --filter chaos-master deploy:staging` |
 | `pnpm deploy:prod` | `pnpm --filter chaos-master deploy:prod` |
 | `pnpm wr-dev` | `pnpm --filter chaos-master wr-dev` |
 | `pnpm mobile:build` | `pnpm --filter chaos-master build:native` |
 | `pnpm mobile:sync` | `pnpm --filter @chaos-master/mobile sync` |
 | `pnpm mobile:android` | `pnpm --filter @chaos-master/mobile run:android` |
+| `pnpm d1:init:local` | `pnpm --filter chaos-master d1:init:local` |
 <!-- prettier-ignore-end -->
 <!-- END:GENERATED scripts -->
