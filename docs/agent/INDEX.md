@@ -148,7 +148,7 @@ file instead of rediscovering the architecture every session.
 | `ShareVariationModal` | [ShareVariationModal.tsx](../../packages/app/src/components/ShareVariationModal/ShareVariationModal.tsx) | _(no header comment)_ |
 | `Shell` | [ShellBar.tsx](../../packages/app/src/components/Shell/ShellBar.tsx) | _(no header comment)_ |
 | `Sliders` | [AngleEditor.tsx](../../packages/app/src/components/Sliders/ParametricEditors/AngleEditor.tsx) | _(no header comment)_ |
-| `SoftwareVersion` | [SoftwareVersion.tsx](../../packages/app/src/components/SoftwareVersion/SoftwareVersion.tsx) | _(no header comment)_ |
+| `SoftwareVersion` | [SoftwareVersion.tsx](../../packages/app/src/components/SoftwareVersion/SoftwareVersion.tsx) | Version menu for studio tools and standalone exploration pages. |
 | `SonificationPanel` | [SonificationPanel.tsx](../../packages/app/src/components/SonificationPanel/SonificationPanel.tsx) | _(no header comment)_ |
 | `SpotlightTour` | [SpotlightTour.tsx](../../packages/app/src/components/SpotlightTour/SpotlightTour.tsx) | _(no header comment)_ |
 | `StandalonePage` | [StandalonePage.tsx](../../packages/app/src/components/StandalonePage/StandalonePage.tsx) | The provider stack for a page that runs without the editor, such as the Benchmark Lab or the deep-zoom explorer: theme, toasts, the WebGP... |
@@ -174,6 +174,7 @@ file instead of rediscovering the architecture every session.
 |---|---|---|
 | `Benchmarks` | [BenchmarksPage.tsx](../../packages/app/src/pages/Benchmarks/BenchmarksPage.tsx) | _(no header comment)_ |
 | `Clash` | [ClashPage.tsx](../../packages/app/src/pages/Clash/ClashPage.tsx) | The Flame Clash preview page (`/clash`): two fighters, one scripted bout. |
+| `ExploreVR` | [ExploreVRPage.tsx](../../packages/app/src/pages/ExploreVR/ExploreVRPage.tsx) | Fullscreen cosmic atlas: the scene leads, and quiet corner instruments reveal inspection, local discoveries and an optional guided passage. |
 | `FractalExplorer` | [FractalExplorerPage.tsx](../../packages/app/src/pages/FractalExplorer/FractalExplorerPage.tsx) | The deep-zoom explorer page: a full-bleed canvas, a heads-up readout and a settings panel. |
 <!-- prettier-ignore-end -->
 
