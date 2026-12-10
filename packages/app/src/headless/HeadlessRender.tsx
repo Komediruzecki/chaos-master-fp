@@ -90,6 +90,7 @@ export function HeadlessRender() {
                   j().flame.renderSettings.camera.position[1] ?? 0,
                 )}
                 zoom={j().flame.renderSettings.camera.zoom}
+                rotation={j().flame.renderSettings.camera.rotation ?? 0}
               >
                 <Flam3
                   animationEnabled={false}

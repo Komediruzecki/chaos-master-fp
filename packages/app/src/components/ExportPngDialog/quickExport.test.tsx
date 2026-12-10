@@ -111,6 +111,7 @@ function mountQuickExport(
             undefined,
             undefined,
             undefined,
+            undefined, // onServerRender
             endPreview,
           )
           quickExport = dialog.quickExport

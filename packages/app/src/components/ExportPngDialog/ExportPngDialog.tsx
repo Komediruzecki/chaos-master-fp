@@ -1048,6 +1048,7 @@ export function createExportPngDialog(
   getBlendWeight?: () => number,
   getAudioBuffer?: () => AudioBuffer | undefined,
   getAudioMapping?: () => AudioMappingEntry[],
+  onServerRender?: () => (() => void) | undefined,
   /**
    * Ends the partner gallery's hover preview (useWorkspaceBlendPick). Both
    * exports call it before anything reads the canvas, so a press inside the
@@ -1055,7 +1056,6 @@ export function createExportPngDialog(
    * picked: the pixels, the flame they carry and Recents all agree.
    */
   endPreview: () => void = () => {},
-  onServerRender?: () => (() => void) | undefined,
 ) {
   const requestModal = useRequestModal()
   const { showToast } = useToast()

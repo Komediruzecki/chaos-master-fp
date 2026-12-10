@@ -22,7 +22,7 @@ const CREDIT_PACK_CARDS = [
 const CARD_ACCENTS = ['#5b8def', '#28c2a8', '#b57bf0', '#f2a64d', '#ef6f9b']
 
 const cardVars = (index: number, offset = 0) => ({
-  '--card-accent': CARD_ACCENTS[(index + offset) % CARD_ACCENTS.length],
+  '--plan-accent': CARD_ACCENTS[(index + offset) % CARD_ACCENTS.length],
   '--sheen-delay': `${-index * 1.1}s`,
 })
 

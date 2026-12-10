@@ -416,7 +416,12 @@ export function Wrappers() {
                             still has a single entry point. */}
                         <Show when={activeTab() === 'home' && !showWelcome()}>
                           <HomeTab
-                            onOpenFlame={(flame, tracks, config, capability) => {
+                            onOpenFlame={(
+                              flame,
+                              tracks,
+                              config,
+                              capability,
+                            ) => {
                               seedWorkspace({
                                 flame,
                                 ...(tracks ? { tracks } : {}),

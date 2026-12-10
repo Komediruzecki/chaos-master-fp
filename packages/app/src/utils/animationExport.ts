@@ -71,6 +71,63 @@ export function holdPlayheadOnExportFrame(timeline: TimelineState): void {
   }
 }
 
+/** Waits until the canvas backing-store size stops changing (the resize is
+ *  reactive and may be debounced) so export dimensions read a settled size. */
+async function waitForStableCanvasSize(
+  canvas: HTMLCanvasElement,
+  timeoutMs = 2000,
+) {
+  const startMs = Date.now()
+  let lastWidth = -1
+  let lastHeight = -1
+  while (Date.now() - startMs < timeoutMs) {
+    await new Promise<void>((resolve) =>
+      setTimeout(() => {
+        resolve()
+      }, 60),
+    )
+    if (canvas.width === lastWidth && canvas.height === lastHeight) return
+    lastWidth = canvas.width
+    lastHeight = canvas.height
+  }
+}
+
+/**
+ * Starts an animation export once the canvas has settled at the export size,
+ * and marks it running before that wait: the server progress modal opens as
+ * soon as the export is asked for and closes when it sees no export running.
+ * createAnimationExport asserts the same signals again and clears them when
+ * it ends. A cancel during the wait resolves to an empty Blob, which callers
+ * already read as cancelled. A throw from `start`, or a rejection, puts every
+ * signal back to idle and rejects.
+ */
+export async function runAnimationExport(
+  backend: AnimationExportConfig['backend'],
+  canvas: HTMLCanvasElement,
+  start: () => { promise: Promise<Blob> },
+): Promise<Blob> {
+  let cancelled = false
+  const idle = () => {
+    setAnimationExportRunning(false)
+    setAnimationExportBackend('local')
+    setAnimationExportCancel(undefined)
+  }
+  setAnimationExportRunning(true)
+  setAnimationExportBackend(backend ?? 'local')
+  setAnimationExportCancel(() => () => {
+    cancelled = true
+    idle()
+  })
+  await waitForStableCanvasSize(canvas)
+  if (cancelled) return new Blob()
+  try {
+    return await start().promise
+  } catch (err: unknown) {
+    idle()
+    throw err
+  }
+}
+
 function estimatePointCount(
   quality: number,
   height: number,

@@ -71,8 +71,8 @@ subsequent click retries the import instead of silently doing nothing.
 > (and `:75-97` (`showHelp`) for Help) — there is no `.catch` and no reset of
 > `instancePromise`, so the rejected promise is cached for the life of the page
 > and every later click resolves to the same rejection. The call sites discard
-> it: `packages/app/src/MainWorkspace.tsx:4446` is `void showDocumentation()`
-> and `:4449` is `void showHelp()`, neither wrapped. The button appears inert
+> it: `packages/app/src/MainWorkspace.tsx:4423` is `void showDocumentation()`
+> and `:4426` is `void showHelp()`, neither wrapped. The button appears inert
 > and only a full reload recovers. Tracked in
 > [docs/agent/BUGS.md](../agent/BUGS.md).
 
@@ -422,7 +422,7 @@ The `lumenapeiron.com` origin shall serve `robots.txt` from static assets with
 `Allow: /` and a `Sitemap:` line pointing at its own sitemap, and shall send no
 `X-Robots-Tag` header on any response.
 
-_(`worker/index.ts:116-118` (`isReviewHost`) routes every non-review host through
+_(`worker/index.ts:2151-2153` (`isReviewHost`) routes every non-review host through
 `withSecurityHeaders` alone; `packages/app/public/robots.txt` and
 `public/sitemap.xml` are the served files. Guarded by
 `worker/index.test.ts` — "leaves production robots.txt to the static assets" and
@@ -442,7 +442,7 @@ merely wrapped in the noindex header, so exclusion from search does not change
 the origin's behaviour as a review deploy.
 
 _(`middleware/reviewHost.ts:14-50` (`REVIEW_HOST`) for the substitute body,
-`:53-61` for `withNoIndex`, `worker/index.ts:125-130` (`isRead`) for the two layers — where
+`:53-61` for `withNoIndex`, `worker/index.ts:2160-2165` (`isRead`) for the two layers — where
 `isRead` gates only the robots substitution and
 `withNoIndex(withSecurityHeaders(response))` wraps whatever the base handler
 returned. Two layers because they stop different things: robots.txt prevents the
